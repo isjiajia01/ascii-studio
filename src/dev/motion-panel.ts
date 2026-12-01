@@ -347,7 +347,7 @@ export function mountMotionPanel(opts: MotionPanelOptions): () => void {
 
   // A modal <dialog> makes everything outside it inert: ride along inside the open one so the panel stays usable.
   const follow = () => {
-    const modal = [...document.querySelectorAll('dialog[open]')].filter(d => d.matches(':modal')).pop();
+    const modal = Array.from(document.querySelectorAll('dialog[open]')).filter(d => d.matches(':modal')).pop();
     const host = modal ?? document.body;
     if (root.parentElement !== host) host.append(root);
   };
