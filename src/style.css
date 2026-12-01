@@ -26,6 +26,15 @@
   --r:2px;
   /* motion */
   --ease:cubic-bezier(.2,.7,.2,1);--fast:140ms;--slow:900ms;
+  /* motion tokens: entrances (src/entrance.ts). Durations already include speed; the dev panel rewrites them live. */
+  --m-ease:cubic-bezier(.22,1,.36,1);--m-recede-ease:cubic-bezier(.2,.9,.1,1);--m-leave:150ms;
+  --m-menu-squash:.86;--m-menu-offset:6px;--m-menu-ease:cubic-bezier(.2,1.45,.35,1);--m-menu-dur:360ms;--m-menu-fade:170ms;
+  --m-acc-dur:280ms;--m-acc-close:200ms;--m-acc-offset:6px;--m-acc-delay:40ms;
+  --m-pre-scale:.78;--m-pre-dur:587ms;--m-pre-fade:110ms;--m-recede-dur:360ms;--m-pre-btn-delay:60ms;--m-pre-btn-dur:377ms;
+  --m-pre-ease:linear(0, 0.1493, 0.4489, 0.7496, 0.9726, 1.0968, 1.1368, 1.1223, 1.0828, 1.0405, 1.0078, 0.9886, 0.9815, 0.9826, 0.9877, 0.9935, 0.9983, 1.0013, 1.0025, 1.0025, 1.0018, 1.001, 1.0003, 0.9999, 1);
+  --m-pre-btn-ease:linear(0, 0.0693, 0.2177, 0.3916, 0.5586, 0.702, 0.8155, 0.8992, 0.9568, 0.9932, 1.0139, 1.0235, 1.0259, 1.0241, 1.0203, 1.0158, 1.0115, 1.0077, 1.0048, 1.0026, 1.0011, 1.0002, 0.9996, 0.9994, 1);
+  --m-page-offset:8px;--m-page-dur:240ms;--m-page-fade:160ms;--m-page-leave:120ms;
+  --m-list-offset:8px;--m-list-stagger:30ms;--m-list-dur:360ms;--m-list-fade:180ms;
   --nav-h:56px;
   /* china-marker loop, drawn as a 9-slice: corners keep their shape at any size, so the clearance is constant */
   --loop:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cpath d='M33 14.6C35.5 14.4 37.8 14.2 40 14L80 13C96 12.5 105.5 14 106 27C106.3 33 106 37 106 40L107 80C107.4 96 103 106.5 90 106.6C86 106.6 83 106.2 80 106L40 107C24 107.6 14 104 13.4 91C13.2 86 13 83 13 80L14 40C14 28 16.5 17.5 27 14.6C31 13.6 35 12.4 39.5 10.8' fill='none' stroke='%23ffd23f' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -43,7 +52,8 @@ button,input,select{font:inherit;color:inherit}canvas{display:block}
 .data{font-family:var(--mono);font-size:11.5px;font-stretch:87.5%;font-variant-numeric:tabular-nums;letter-spacing:0;color:var(--paper-3)}
 [hidden]{display:none!important}
 .vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition-duration:0s!important;animation:none!important}}
+/* Reduced motion: no movement, only fades (entrances in src/entrance.ts fade on their own; .rise keeps its opacity) */
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*:not(.rise){transition-duration:0s!important;animation:none!important}.rise{transform:none!important;transition-property:opacity!important}}
 
 /* ---------- buttons & chips ---------- */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:36px;padding:0 14px;border:1px solid var(--rule-strong);border-radius:var(--r);background:var(--carbon-2);cursor:pointer;font-size:13.5px;font-weight:500;line-height:1;text-decoration:none;white-space:nowrap;transition:background var(--fast),border-color var(--fast),color var(--fast)}
@@ -187,7 +197,7 @@ code{font-family:var(--mono);font-size:.82em;font-stretch:87.5%;padding:1px 6px;
 .faq details{border-top:1px solid var(--rule)}.faq details:last-child{border-bottom:1px solid var(--rule)}
 .faq summary{display:flex;justify-content:space-between;gap:var(--s4);padding:20px 0;cursor:pointer;font-size:19px;font-weight:550;letter-spacing:-.01em;list-style:none;text-wrap:balance}
 .faq summary::-webkit-details-marker{display:none}
-.faq summary::after{content:"+";font-family:var(--mono);font-weight:300;color:var(--paper-3);transition:transform var(--fast) var(--ease)}
+.faq summary::after{content:"+";font-family:var(--mono);font-weight:300;color:var(--paper-3);transition:transform var(--m-acc-dur) var(--m-ease),color var(--m-acc-dur)}
 .faq details[open] summary::after{transform:rotate(45deg);color:var(--marker)}
 .faq summary:hover{color:var(--paper)}
 .faq details p{padding:0 0 22px;color:var(--paper-2);max-width:62ch}
@@ -373,7 +383,7 @@ input[type=color]::-moz-color-swatch{border:0}
 .grp{border-bottom:1px solid var(--rule)}
 .grp>summary{display:flex;align-items:center;gap:var(--s2);min-height:44px;padding:0 var(--s4);cursor:pointer;list-style:none;font-size:14px;font-weight:650;user-select:none}
 .grp>summary::-webkit-details-marker{display:none}
-.grp>summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:1.5px solid var(--paper-3);border-bottom:1.5px solid var(--paper-3);transform:rotate(-45deg);transition:transform var(--fast) var(--ease)}
+.grp>summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:1.5px solid var(--paper-3);border-bottom:1.5px solid var(--paper-3);transform:rotate(-45deg);transition:transform var(--m-acc-dur) var(--m-ease)}
 .grp[open]>summary::after{transform:rotate(45deg) translate(-2px,-2px)}
 .grp>summary:hover{background:var(--carbon-2)}
 .grp>summary .val{font-weight:400}
@@ -581,5 +591,6 @@ html.has-cursor.cur-native .cur-dot,html.has-cursor.cur-native .cur-ring{opacity
 @media (prefers-reduced-motion:reduce){.cur-ring::before{transition:none}}
 
 /* ---------- staggered entrance (src/motion.ts) ---------- */
-.rise{opacity:0;transform:translateY(20px);transition:opacity .9s var(--ease) var(--d,0ms),transform 1.1s var(--ease) var(--d,0ms)}
+/* 2h: 8px rise, transform 360ms, opacity in half that, 30ms apart, at most eight then the rest together */
+.rise{opacity:0;transform:translateY(var(--m-list-offset));transition:opacity var(--m-list-fade) ease var(--d,0ms),transform var(--m-list-dur) var(--m-ease) var(--d,0ms)}
 .rise.in{opacity:1;transform:none}

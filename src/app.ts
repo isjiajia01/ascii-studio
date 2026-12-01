@@ -1,4 +1,5 @@
-import './cursor';
+import './cursor'; import './dev/motion';
+import { menuMotion, accordion } from './entrance';
 import { Renderer, fitSize, type SourceEl } from './engine/renderer';
 import { STYLES, STYLE_ORDER, PALETTES, PRESETS, DEFAULTS, applyPreset, type Params } from './engine/styles';
 import { getSample, SAMPLES } from './engine/samples';
@@ -33,7 +34,7 @@ function sec(title: string, open = true, fx: (keyof Params)[] = []): HTMLElement
   const d = document.createElement('details'); d.className = 'grp'; d.open = open;
   d.innerHTML = '<summary><span></span><span class="mod"></span></summary><div class="grp-body"></div>';
   d.querySelector('summary span')!.textContent = title;
-  panel.appendChild(d);
+  panel.appendChild(d); accordion(d);
   if (fx.length) {
     const mod = d.querySelector<HTMLElement>('.mod')!;
     metaRefreshers.push(() => {
@@ -392,9 +393,7 @@ new ResizeObserver(() => { syncStrip(); syncRail(); }).observe(document.body);
 revealPreset(); syncStrip(); syncRail();
 // Phone nav: Styles and Help sit in a menu that closes after a pick, a tap outside or Escape.
 const menu = $<HTMLDetailsElement>('menu');
-menu.addEventListener('click', e => { if ((e.target as HTMLElement).closest('a')) menu.open = false; });
-document.addEventListener('click', e => { if (menu.open && !menu.contains(e.target as Node)) menu.open = false; });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary')!.focus(); } });
+menuMotion(menu);
 // Leaving the page drops the picture and every setting, so ask first once there is work to lose.
 window.addEventListener('beforeunload', e => { if (src) { e.preventDefault(); e.returnValue = ''; } });
 

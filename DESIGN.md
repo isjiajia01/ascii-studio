@@ -69,7 +69,7 @@ Space (4-pt): `--s1`…`--s9` = 4, 8, 12, 16, 24, 32, 48, 72, 112. Radius: `--r`
 ## Accessibility and verification
 - Measured contrast (WCAG): paper 15.2:1, paper-2 9.5:1 and paper-3 6.0:1 on carbon-1; paper-3 is 4.76:1 on carbon-3 (its worst case). Marker-ink on marker is 12.6:1, and rule-strong is 3.1:1 on carbon-2. Primary button text is 16.2:1.
 - Targets: buttons are at least 36px tall (40px in the phone toolbar, 44px for Export, 48px for large ones), group headers 44px, ranges 28px, style tiles 36px, menu links 44px.
-- Reduced motion: no hero wipe (it rests at 68%), no headline animation, no smooth scroll or smooth paging.
+- Reduced motion: no hero wipe (it rests at 68%), no headline animation, no smooth scroll or smooth paging. Entrances (below) only fade.
 - Renders inspected at 1440×900, 1440×768, 960×800 and 390×844 (landing; generator empty, loaded, video + split, MP4 export progress, colour modes, scrolled controls). `scrollWidth - clientWidth` is 0 at 390 and 960. Evidence is in `~/.cache/agent-runtime/ascii-polish/fix/`.
 - Round 2 (review 2 fixes): landing and generator at 390×844, 768×1024, 1024×768 and 1440×900; video mode at 390 (pinned and scrolled), 768 and 1440; split drag, export error, MP4 progress, menus, focus and hover. `scrollWidth - clientWidth` is 0 at all four widths on both pages. Evidence is in `~/.cache/agent-runtime/ascii-polish/ui2/`.
 
@@ -89,3 +89,13 @@ Space (4-pt): `--s1`…`--s9` = 4, 8, 12, 16, 24, 32, 48, 72, 112. Radius: `--r`
 - The landing proofs use the balloon sample (bright subject on a dark sky) and lower the detail on small plates (about one cell per 6px) so the marks stay readable.
 - Presets do not refresh their thumbnails after a slider change unless the source is live. That is engine-loop behaviour and was left unchanged.
 - Deferred: fullscreen view, a light theme, persisting work across reloads, and keyboard shortcuts beyond C.
+
+## Entrances (2026-12-01)
+Everything that appears comes in with movement, deformation and opacity together; every number is a `--m-*` token on `:root` in `src/style.css`, read by `src/entrance.ts`.
+- **Menu** (phone nav, `.menu-pop`): origin top right (the corner by the button), from `translateY(-6px) scale(.96,.86)`, 360ms `cubic-bezier(.2,1.45,.35,1)` (≈6.6% past the end), opacity 170ms. Closes in 150ms ease-in, no bounce; a click mid-way reverses from where it is.
+- **Folding groups** (generator `.grp`, landing FAQ): the height grows over 280ms `cubic-bezier(.22,1,.36,1)` and what is below moves with it; the content slides 6px down and fades in from 40ms; the chevron / "+" turns on the same curve and time. Collapse 200ms, content fading first.
+- **Viewer** (library): grows from the point clicked from `scale(.78)` on a spring (stiffness 600, damping 26, sampled into CSS `linear()`, 587ms, ≈3% overshoot in size), opacity 110ms; nav, wall and footer recede to `scale(.95)` + 4px blur over 360ms `cubic-bezier(.2,.9,.1,1)`, never bouncing; the bar buttons follow 60ms later from `scale(.7)` on a softer spring (640/38). Closing shrinks back toward the work in 150ms, then focus returns to it.
+- **Previous / next**: the stage and label leave 8px away from the direction of travel in 120ms and come in 8px from it over 240ms (opacity 160ms).
+- **Lists** (scroll rise, library filter): items rise 8px, transform 360ms, opacity 180ms, 30ms apart, at most eight steps, the rest together. Filtering fades out the works that leave, then the remaining ones in view rise in.
+- **Reduced motion**: no squash, offset, stagger or bounce; opacity only, heights change at once.
+- **Tuning panel** (`src/dev/`, `npm run dev` only — `import.meta.env.DEV` drops it from the build): tabs Menu / Fold / Preview / Swap / List, a slider per value with the default marked, Speed per tab, 1x / 0.25x, Replay (also on slider release), Reset, the curve with its overshoot peak, and Copy tokens (CSS for `:root`). It moves into the viewer while the viewer is open; ⇆ moves it to the other side.

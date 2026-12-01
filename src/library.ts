@@ -1,4 +1,5 @@
-import './cursor'; import './motion';
+import './cursor'; import './motion'; import './dev/motion';
+import { menuMotion, riseIn, fadeOut, swap, previewIn, previewOut } from './entrance';
 import { Renderer, fitSize, type SourceEl } from './engine/renderer';
 import { STYLES, PALETTES, DEFAULTS, type Params } from './engine/styles';
 import { WORKS, workParams, workUrl, lookName, presetName, type Work } from './works';
@@ -11,9 +12,7 @@ const secs = (w: Work) => w.dur ? Math.round(w.dur) + ' s' : '';
 
 /* ---------- phone menu: close after a pick, a tap outside or Escape ---------- */
 const menu = $<HTMLDetailsElement>('menu');
-menu.addEventListener('click', e => { if ((e.target as HTMLElement).closest('a')) menu.open = false; });
-document.addEventListener('click', e => { if (menu.open && !menu.contains(e.target as Node)) menu.open = false; });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary')!.focus(); } });
+menuMotion(menu);
 
 /* ---------- media: one element per work, shared by the wall and the viewer ---------- */
 type Media = { el: SourceEl; w: number; h: number };
@@ -131,7 +130,7 @@ const chips = kinds.map(([k, n]) => {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'chip';
   const count = k === 'all' ? WORKS.length : WORKS.filter(w => w.kind === k).length;
   b.innerHTML = n + ' <span class="n data">' + count + '</span>';
-  b.onclick = () => { kind = k; syncFilter(); };
+  b.onclick = () => filterTo(k);
   filterEl.appendChild(b); return [k, b] as const;
 });
 function syncFilter() {
@@ -141,6 +140,20 @@ function syncFilter() {
   requestAnimationFrame(() => items.forEach(it => { if (!it.li.hidden && it.m && Math.abs(it.c.clientWidth - it.drawnW) > 8) drawItem(it); }));
 }
 syncFilter();
+/** 2h: the works that leave fade out, the rest close up, then those in view rise in, 30ms apart. */
+let filterRun = 0;
+function filterTo(k: string) {
+  if (k === kind) return;
+  const run = ++filterRun;
+  const leaving = items.filter(it => !it.li.hidden && k !== 'all' && it.w.kind !== k).map(it => it.li);
+  kind = k; chips.forEach(([c, b]) => b.setAttribute('aria-pressed', String(c === kind)));
+  void fadeOut(leaving).then(() => {
+    if (run !== filterRun) return;
+    syncFilter();
+    const inView = visible().map(it => it.li).filter(li => { const r = li.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; });
+    riseIn(inView);
+  });
+}
 
 if (!gl) $('noglLib').hidden = false;
 
@@ -192,7 +205,21 @@ function settingsRows(w: Work): string {
 }
 
 const visible = () => items.filter(it => !it.li.hidden);
-function show(it: Item) {
+const behind = () => [...document.querySelectorAll<HTMLElement>('body > .site-nav, body > main, body > footer')];
+const follow = () => [...dlg.querySelectorAll<HTMLElement>('.v-bar .btn')];
+const centre = (el: Element) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+let shown = false, hideRun = 0;
+/** 2d out: the light table shrinks back toward the work it came from; focus returns there once it is closed. */
+function hideViewer(it: Item) {
+  shown = false;
+  const run = ++hideRun;
+  void previewOut(dlg, centre(it.a), behind()).then(() => {
+    if (run !== hideRun || shown) return;
+    if (dlg.open) dlg.close();
+    it.a.focus({ preventScroll: false });
+  });
+}
+function show(it: Item, at: { x: number; y: number } | null = null) {
   const w = it.w;
   open = it; vDirty = true; putCmp(100);
   vView.style.setProperty('--ar', String(w.w / w.h));
@@ -214,7 +241,11 @@ function show(it: Item) {
     if (v) { if (!reduceMotion) void v.play().catch(() => {}); else v.pause(); syncPlay(); }
     vDirty = true;
   });
-  if (!dlg.open) dlg.showModal();
+  if (!shown) {
+    shown = true; hideRun++;
+    if (!dlg.open) dlg.showModal();
+    previewIn(dlg, at, behind(), follow()); // 2d: grows from the point clicked, the wall recedes, the buttons follow
+  }
 }
 function syncPlay() {
   const v = open?.m && videoOf(open.m); if (!v) return;
@@ -228,18 +259,22 @@ function step(dir: number) {
   const vis = visible(), k = vis.indexOf(open), next = vis[(k + dir + vis.length) % vis.length];
   const v = open.m && videoOf(open.m); if (v) v.pause();
   history.replaceState(null, '', '#' + next.w.id);
-  show(next);
+  open = next; // so a quick second press steps on from here
+  // 2j: the current work leaves away from the direction of travel and the next one comes in from it
+  if (swapping) return; // the running swap shows the latest one when it lands
+  swapping = true;
+  void swap([vView, dlg.querySelector<HTMLElement>('.v-label')!], dir, () => { if (open === next) show(next); }).finally(() => { swapping = false; if (open && open !== next) show(open); });
 }
+let swapping = false;
 $('vPrev').onclick = () => step(-1); $('vNext').onclick = () => step(1);
 
 function closeViewer() {
   if (!open) return;
   const it = open; open = null;
-  if (dlg.open) dlg.close();
   if (openedHere) history.back(); else history.replaceState(null, '', location.pathname + location.search);
   openedHere = false;
   items.forEach(syncPlayback);
-  it.a.focus({ preventScroll: false });
+  hideViewer(it);
 }
 $('vClose').onclick = closeViewer;
 dlg.addEventListener('cancel', e => { e.preventDefault(); closeViewer(); });
@@ -250,19 +285,19 @@ wall.addEventListener('click', e => {
   const a = (e.target as HTMLElement).closest('a.w-link'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
   e.preventDefault();
   const it = items.find(x => x.a === a)!;
-  history.pushState(null, '', '#' + it.w.id); openedHere = true; show(it);
+  history.pushState(null, '', '#' + it.w.id); openedHere = true; show(it, { x: (e as MouseEvent).clientX, y: (e as MouseEvent).clientY });
 });
 function fromHash() {
   const id = decodeURIComponent(location.hash.slice(1)), it = items.find(x => x.w.id === id);
   if (it) { if (open !== it) show(it); }
-  else if (open) { const was = open; open = null; dlg.close(); openedHere = false; items.forEach(syncPlayback); was.a.focus(); }
+  else if (open) { const was = open; open = null; openedHere = false; items.forEach(syncPlayback); hideViewer(was); }
 }
 window.addEventListener('popstate', fromHash);
 $('credits').addEventListener('click', e => {
   const a = (e.target as HTMLElement).closest('a[href^="#"]'); if (!a) return;
   e.preventDefault(); const it = items.find(x => '#' + x.w.id === a.getAttribute('href'))!;
   if (it.li.hidden) { kind = 'all'; syncFilter(); }
-  history.pushState(null, '', '#' + it.w.id); openedHere = true; show(it);
+  history.pushState(null, '', '#' + it.w.id); openedHere = true; show(it, { x: (e as MouseEvent).clientX, y: (e as MouseEvent).clientY });
 });
 
 /* viewer render loop: stills once per change, video every new frame */

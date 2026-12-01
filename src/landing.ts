@@ -1,4 +1,5 @@
-import './cursor'; import './motion';
+import './cursor'; import './motion'; import './dev/motion';
+import { menuMotion, accordion } from './entrance';
 import { Renderer, fitSize } from './engine/renderer';
 import { PRESETS, STYLES, applyPreset, DEFAULTS, type Params } from './engine/styles';
 import { getSample } from './engine/samples';
@@ -10,13 +11,10 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SNAME = 'pearl.jpg';
 const SRC = findWork('pearl')!;
 
-/* mobile section menu: close after a pick or a tap outside */
+/* mobile section menu (2a): closes after a pick, a tap outside or Escape; FAQ answers fold open (2g) */
 const menu = document.getElementById('menu') as HTMLDetailsElement | null;
-if (menu) {
-  menu.addEventListener('click', e => { if ((e.target as HTMLElement).closest('a')) menu.open = false; });
-  document.addEventListener('click', e => { if (menu.open && !menu.contains(e.target as Node)) menu.open = false; });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary')!.focus(); } });
-}
+if (menu) menuMotion(menu);
+document.querySelectorAll<HTMLDetailsElement>('.faq details').forEach(accordion);
 
 if (!Renderer.supported()) { document.body.classList.add('no-gl'); }
 else {
